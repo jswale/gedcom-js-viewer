@@ -143,7 +143,7 @@ var GedcomPlugins = {
 				shtml.push("<br/>");
 			}
 			if (n.date) {
-				shtml.push(GedcomLang.$.common.when + " " + GedcomToolbox.escape(n.date));
+				shtml.push(GedcomToolbox.escape(GedcomToolbox.formatEventDate(n.date)));
 			}
 			if (n.age) {
 				shtml.push("(" + GedcomLang.$.plugins.helper.dateAndPlace.age + " " + GedcomToolbox.escape(n.age) + ")");
@@ -216,11 +216,15 @@ Plugin.prototype = {
 		try {
 			// Initialisation des données
 			Object.extend(this, data);
-			this.name = GedcomLang.$.plugins[this.key] && GedcomLang.$.plugins[this.key].title || this.key;
+			this.translate();
 			GedcomPlugins.addPlugin(this);
 		} catch (e) {
 			log.error("Plugin::initialize", e);
 		}
+	},
+
+	translate : function() {
+		this.name = GedcomLang.$.plugins[this.key] && GedcomLang.$.plugins[this.key].title || this.key;
 	},
 
 	parser : function(p, data) {

@@ -79,7 +79,10 @@ Personne.prototype = {
 		lines.push({
 					key : "dates",
 					txt : this.getDisplayDate(),
-					attrs : defaultTxtAttr
+					attrs : Object.extend(Object.clone(defaultTxtAttr), {
+								"fill" : "#6B6963",
+								"font-size" : 12
+							})
 				});
 		return lines;
 	},
@@ -121,8 +124,9 @@ Personne.prototype = {
 				return null;
 			}
 
-			return [this.getValue("birt") && this.getValue("birt").date || "",
-					this.getValue("deat") && this.getValue("deat").date || ""].join(" - ");
+			var birth = GedcomToolbox.formatDate(this.getValue("birt") && this.getValue("birt").date) || "";
+			var death = GedcomToolbox.formatDate(this.getValue("deat") && this.getValue("deat").date) || "";
+			return birth || death ? birth + " – " + death : null;
 
 		} catch (e) {
 			log.error("Parser::getDisplayDate", e);

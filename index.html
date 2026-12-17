@@ -1,7 +1,8 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="fr">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arbre généalogique</title>
 <!-- Libraries -->
 <script type="text/javascript" src="js/lib/prototype.min.js"></script>
@@ -19,6 +20,32 @@
 <link type="text/css" rel="stylesheet" href="resources/css.css">
 </head>
 <body>
+		<header>
+				<a class="brand" href="./">
+						<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg>
+						<span id="appTitle"></span>
+				</a>
+		<div class="actions">
+				<select id="language">
+						<option value="fr">Français</option>
+						<option value="en">English</option>
+						<option value="de">Deutsch</option>
+				</select>
+		<label id="upload">
+				<input type="file" id="file" accept=".ged,.gedcom">
+				<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+				<span id="fileLabel"></span>
+		</label>
+		</div>
+		</header>
+		<main>
+		<div id="dropZone" aria-hidden="true">
+				<div>
+						<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zm0 0v5h5M12 18v-6m0 0l-2.5 2.5M12 12l2.5 2.5"/></svg>
+						<strong id="dropTitle"></strong>
+						<span>.ged · .gedcom</span>
+				</div>
+		</div>
 		<div id="quick">
 				<select id="quickSelect" onchange="GedcomToolbox.show(this.options[this.selectedIndex].value);">
 				</select>
@@ -37,6 +64,11 @@
 		<div id="download">
 				<a href="gedcom.tar.gz">Télécharger GEDCOM Viewer v1.0</a>
 		</div>
+		</main>
+		<footer>
+				<span>GEDCOM Viewer <span id="version"></span></span>
+				<span>© 2013-2026 Jonathan Swale · <a href="https://github.com/jswale/gedcom-js-viewer" target="_blank" rel="noopener">GitHub</a> · MIT</span>
+		</footer>
 		<script>
 			GedcomIHM.init();
 
@@ -56,7 +88,7 @@
 
 				parser.load(GedcomConst.path.GED_PATH);
 		</script>
-		<noscript>Javascript required</noscript>
+		<noscript>JavaScript requis · JavaScript required</noscript>
 </body>
 </html>
 

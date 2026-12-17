@@ -8,8 +8,8 @@ GedcomViewer.prototype = {
 	// Constantes
 	boxSpacerWidth : 20,
 	boxSpacerHeight : 40,
-	boxRadius : 10,
-	boxBorderWidth : 2,
+	boxRadius : 12,
+	boxBorderWidth : 1.5,
 	boxMinWidth : 100,
 	boxMinHeight : 20,
 
@@ -17,13 +17,16 @@ GedcomViewer.prototype = {
 	sandBoxY : -500,
 
 	margin : 10,
-	textMargin : 5,
+	textMargin : 10,
+	textSpacing : 3,
+	avatarSize : 32,
+	buttonSize : 22,
 
-	arrow : true,
+	arrow : false,
 
-	font : "Arial",
+	font : "system-ui, 'Segoe UI', sans-serif",
 
-	linkColor : "#EEEEEE",
+	linkColor : "#B4B0A6",
 
 	// Variables privées
 	/** @private * */
@@ -222,162 +225,107 @@ GedcomViewer.prototype = {
 		}.bind(this));
 		p.box = {};
 
-		var attrs = {
-			open : {
-				"img" : GedcomToolbox.getSexeImage(p.getValue("sexe")),
-				"width" : 16,
-				"height" : 16,
-				"title" : GedcomLang.$.viewer.clickopen
-			},
-			tree : {
-				"img" : null,
-				"width" : 16,
-				"height" : 16,
-				"cursor" : "pointer",
-				"title" : GedcomLang.$.viewer.clicknavigate
-			},
-			rect : {
-				"stroke" : "#404040",
-				"stroke-width" : this.boxBorderWidth,
-				"stroke-opacity" : 0.75,
-				"fill" : "#CECECE",
-				"fill-opacity" : 0.75,
-				"cursor" : "pointer",
-				"title" : GedcomLang.$.viewer.dbclicknavigate
-			}
-		};
+		var isPublic = p.isPublic();
+		var sexe = isPublic ? p.getValue("sexe") : null;
 
-		switch (p.getValue("sexe")) {
-			case "M" :
-				attrs.rect.stroke = "#001E4C";
-				attrs.rect.fill = "270-#B1C9ED-#698CB9";
-				break;
-
-			case "F" :
-				attrs.rect.stroke = "#BF0000";
-				attrs.rect.fill = "270-#F8C2E3-#EDB1B1";
-				break;
-		}
-
-		if (p.isDead()) {
-			attrs.rect['stroke'] = '#A0A0A0';
-		}
-
+		var tree = null;
 		if ("GP" == level) {
-			attrs.tree.img = "parent.png";
+			tree = "parent.svg";
+		} else if ("C" == level && p.getValue("familles") && p.getValue("familles").length > 0) {
+			tree = "childs.svg";
 		}
+		var navigation = null != tree;
 
-		if ("C" == level && p.getValue("familles") && p.getValue("familles").length > 0) {
-			attrs.tree.img = "childs.png";
-		}
-
-		var navigation = true;
-		if (null == attrs.tree.img) {
-			attrs.tree.height = 0;
-			attrs.tree.width = 0;
-			navigation = false;
-		}
-
-		if (!navigation) {
-			delete attrs.rect.cursor;
-			delete attrs.rect.title;
-		}
-
-		if (!p.isPublic()) {
-			attrs.open.height = 0;
-			attrs.open.width = 0;
-			attrs.open.img = null;
+		// couleur selon le genre (neutre pour une donnée privée), bordure grise si décédé
+		var colors = { "M" : ["#DFEAFB", "#5C86CC"], "F" : ["#FBE2EC", "#CC6A94"] }[sexe] || ["#F4F3EF", "#C4C1B8"];
+		var rectAttr = {
+			"fill" : colors[0],
+			"stroke" : colors[1],
+			"stroke-width" : this.boxBorderWidth
+		};
+		if (p.isDead()) {
+			rectAttr.stroke = "#B4B0A6";
 		}
 
 		var defaultTxtAttr = {
-			"fill" : "#000",
+			"fill" : "#1F2328",
+			"font-family" : this.font,
 			"font-size" : 14,
-			"stroke-opacity" : 1,
-			"text-anchor" : "middle",
-			"cursor" : (navigation ? "pointer" : null),
-			"title" : (navigation ? GedcomLang.$.viewer.dbclicknavigate : null)
+			"text-anchor" : "start"
 		};
+		// Raphaël crée un lien pour tout "title", même null : à n'ajouter que si utile
+		if (isPublic) {
+			rectAttr.cursor = defaultTxtAttr.cursor = "pointer";
+			rectAttr.title = defaultTxtAttr.title = GedcomLang.$.viewer.clickopen;
+		}
 
-		var texts = p.getBoxText(defaultTxtAttr, navigation);
+		var texts = p.getBoxText(defaultTxtAttr, navigation).filter(function(t) {
+					return t.txt;
+				});
 		var d = {
 			width : 0,
 			height : 0
 		};
 		texts.each(function(t) {
-					if (t.txt) {
-						var dim = t.dim = this.getTextDimensions(t.txt, t.attrs);
-						d.width = Math.max(d.width, dim.width);
-						d.height += dim.height + this.textMargin;
-					}
+					var dim = t.dim = this.getTextDimensions(t.txt, t.attrs);
+					d.width = Math.max(d.width, dim.width);
+					d.height += dim.height + this.textSpacing;
 				}, this);
 		if (d.height > 0) {
-			d.height -= this.textMargin;
+			d.height -= this.textSpacing;
 		}
 
-		var w = Math.max(this.boxMinWidth, d.width);
-		var h = Math.max(this.boxMinHeight, d.height);
-
-		var imgs = ["open", "tree"];
-		var imgH = 0;
-		var imgW = 0;
-		imgs.each(function(img) {
-					var imgh = attrs[img].height;
-					imgH += imgh + (imgh > 0 ? 2 : 0);
-					imgW = Math.max(imgW, attrs[img].width);
-				}, this);
-
+		// | marge | pastille | texte | bouton éventuel | marge |
+		var pad = this.textMargin;
 		var x0 = this.sandBoxX;
 		var y0 = this.sandBoxY;
-		var W = w + this.textMargin * 2 + imgW;
-		var H = Math.max(imgH, h) + this.textMargin * 2;
+		var W = pad * 3 + this.avatarSize + Math.max(this.boxMinWidth, d.width)
+				+ (navigation ? pad + this.buttonSize : 0);
+		var H = pad * 2 + Math.max(this.avatarSize, d.height);
 
-		p.box.rect = this.r.rect(x0, y0, W, H, this.boxRadius).attr(attrs.rect);
+		p.box.rect = this.r.rect(x0, y0, W, H, this.boxRadius).attr(rectAttr);
 
-		var imgOffsetY = 4;
-		if (null != attrs.open.img) {
-			p.box.open = this.r.image("resources/" + attrs.open.img, x0 + W - imgW - 2, y0 + imgOffsetY,
-					attrs.open.width, attrs.open.height).attr({
-						"title" : attrs.open.title,
+		p.box.open = this.r.image("resources/" + GedcomToolbox.getSexeImage(sexe), x0 + pad,
+				y0 + (H - this.avatarSize) / 2, this.avatarSize, this.avatarSize);
+		if (isPublic) {
+			p.box.open.attr({
+						"title" : GedcomLang.$.viewer.clickopen,
 						"cursor" : "pointer"
 					});
-			p.box.open.node.onclick = function() {
-				this.openDetail(p);
-			}.bind(this);
 		}
 
-		imgOffsetY += 2 + attrs.open.height;
-
-		if (attrs.tree.height > 0) {
-			p.box.tree = this.r.image("resources/" + attrs.tree.img, x0 + W - imgW - 2, y0 + imgOffsetY,
-					attrs.tree.width, attrs.tree.height).attr(attrs.tree);
-
+		if (navigation) {
+			p.box.tree = this.r.image("resources/" + tree, x0 + W - pad - this.buttonSize,
+					y0 + (H - this.buttonSize) / 2, this.buttonSize, this.buttonSize).attr({
+						"title" : GedcomLang.$.viewer.clicknavigate,
+						"cursor" : "pointer"
+					});
 			p.box.tree.node.onclick = function() {
 				this.setRoot(p);
 			}.bind(this);
-
 		}
 
-		var textOffsetX = w / 2;
-		var textOffsetY = 0;
-
+		var textY = y0 + (H - d.height) / 2;
 		texts.each(function(t) {
-					if (t.txt) {
-						var dim = t.dim;
-						p.box["txt_" + t.key] = this.r.text(textOffsetX + this.textMargin + x0,
-								this.textMargin + y0 + dim.height / 2 + textOffsetY, t.txt, this.r.getFont(this.font))
-								.attr(t.attrs);
-						textOffsetY += dim.height + this.textMargin;
-					}
+					p.box["txt_" + t.key] = this.r.text(x0 + pad * 2 + this.avatarSize,
+							textY + t.dim.height / 2, t.txt).attr(t.attrs);
+					textY += t.dim.height + this.textSpacing;
 				}, this);
 
-		// Navigation
-		if (navigation) {
-			[p.box.rect].compact().each(function(o) {
-						o.node.ondblclick = function() {
+		// Clic sur la carte : fiche détaillée ; double-clic : recentrer l'arbre
+		$H(p.box).each(function(pair) {
+					if (pair.key == "tree") {
+						return;
+					}
+					pair.value.node.onclick = function() {
+						this.openDetail(p);
+					}.bind(this);
+					if (navigation) {
+						pair.value.node.ondblclick = function() {
 							this.setRoot(p);
 						}.bind(this);
-					}, this);
-		}
+					}
+				}, this);
 
 		return p;
 	},

@@ -39,6 +39,8 @@ GedcomParser.prototype = {
 	},
 
 	parse : function(gedcom) {
+		// gardé pour réafficher dans une autre langue
+		this.source = gedcom;
 		var lines = gedcom.match(/[^\r\n]+/g);
 		log.debug(lines.length + " lines extracted");
 

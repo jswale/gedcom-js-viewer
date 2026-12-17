@@ -20,14 +20,53 @@ var GedcomToolbox = {
 				}).replace(/&lt;br\/&gt;/g, "<br/>");
 	},
 
+	// Date GEDCOM ("ABT 1930", "31 DEC 1965") dans la langue courante.
+	// Le texte libre entre parenthèses et les autres calendriers restent tels quels.
+	formatDate : function(date) {
+		if (!date) {
+			return date;
+		}
+		var d = GedcomLang.$.dates;
+		var codes = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+		var month = function(code) {
+			return d.months[codes.indexOf(code.toUpperCase())];
+		};
+		var months = "(" + codes.join("|") + ")";
+
+		return String(date).split(/(\([^)]*\))/).map(function(part, i) {
+					if (i % 2) {
+						return part;
+					}
+					return part.replace(/@#DGREGORIAN@ ?/i, "").replace(/B\.C\./g, d.BC)
+							.replace(new RegExp("\\b(\\d{1,2}) " + months + "\\b", "gi"), function(all, day, code) {
+										return (day == 1 ? d.first : Number(day) + d.suffix) + " " + month(code);
+									}).replace(new RegExp("\\b" + months + "\\b", "gi"), month)
+							.replace(/\b(ABT|CAL|EST|BEF|AFT|BET|AND|FROM|TO|INT)\b/g, function(word) {
+										return d[word];
+									});
+				}).join("");
+	},
+
+	// Avec la préposition d'une fiche : "le 3 mai 1900", "en 1900", "vers 1900"
+	formatEventDate : function(date) {
+		var d = GedcomLang.$.dates;
+		var prefix = "";
+		if (/^\d{1,2} (JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/i.test(date)) {
+			prefix = d.on + " ";
+		} else if (/^((JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?\d{3,4}\b/i.test(date)) {
+			prefix = d["in"] + " ";
+		}
+		return prefix + this.formatDate(date);
+	},
+
 	getSexeImage : function(s) {
 		switch (s) {
 			case "M" :
-				return "male.png";
+				return "male.svg";
 			case "F" :
-				return "female.png";
+				return "female.svg";
 			default :
-				return "unknown.png";
+				return "unknown.svg";
 		}
 	},
 
@@ -80,7 +119,9 @@ var GedcomToolbox = {
 					});
 			return pair && pair[0];
 		};
-		var query = id || GedcomToolbox.getQueryParameter(GedcomConst.QUERY_PARAM)
+		// un ?root= absent du fichier chargé est ignoré
+		var root = GedcomToolbox.getQueryParameter(GedcomConst.QUERY_PARAM);
+		var query = id || (root && parser.getData(root) ? root : null)
 				|| first(GedcomConst.indicator.famille) || first(GedcomConst.indicator.personne);
 
 		var p = parser.getData(query);

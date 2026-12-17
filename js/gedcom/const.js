@@ -1,5 +1,5 @@
 var GedcomConst = {
-	VERSION : "1.0.1",
+	VERSION : "1.1.0",
 
 	path : {
 		RESSOURCE_PATH : "ged/demo/",
@@ -19,7 +19,8 @@ var GedcomConst = {
 
 	QUERY_PARAM : "root",
 
-	LANGUAGE : "fr",
+	// null : langue du navigateur ; "fr", "en" ou "de" pour l'imposer au premier affichage
+	LANGUAGE : null,
 
 	SHOW_DOWNLOAD : false,
 	SHOW_LOG : false,

@@ -10,14 +10,37 @@ var GedcomLang = {
 			'common' : {
 				'yes' : "Oui",
 				'no' : "Non",
-				'when' : "le",
 				'where' : "à"
 			},
-			'index' : {
+			'dates' : {
+					'months' : ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+					'first' : "1er",
+					'suffix' : "",
+					'on' : "le",
+					'in' : "en",
+					'BC' : "av. J.-C.",
+					'ABT' : "vers",
+					'CAL' : "calculé",
+					'EST' : "estimé",
+					'BEF' : "avant",
+					'AFT' : "après",
+					'BET' : "entre",
+					'AND' : "et",
+					'FROM' : "de",
+					'TO' : "jusqu'à",
+					'INT' : "interprété"
+				},
+				'index' : {
 				'close' : "Fermer",
 				'history' : "Historique",
 				'log' : "Informations",
-				'quickSelect' : "Choix de la personne à afficher"
+				'quickSelect' : "Choix de la personne à afficher",
+				'open' : "Ouvrir un fichier",
+				'title' : "Arbre généalogique",
+				'download' : "Télécharger GEDCOM Viewer",
+				'language' : "Langue",
+				'drop' : "Déposez votre fichier GEDCOM",
+				'invalidFile' : "Ce fichier n'est pas un GEDCOM lisible"
 			},
 			'personne' : {
 				'privacy' : "Donnée privée",
@@ -230,14 +253,37 @@ var GedcomLang = {
 			'common' : {
 				'yes' : "Yes",
 				'no' : "No",
-				'when' : "the",
 				'where' : "at"
 			},
-			'index' : {
+			'dates' : {
+					'months' : ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+					'first' : "1",
+					'suffix' : "",
+					'on' : "on",
+					'in' : "in",
+					'BC' : "BC",
+					'ABT' : "about",
+					'CAL' : "calculated",
+					'EST' : "estimated",
+					'BEF' : "before",
+					'AFT' : "after",
+					'BET' : "between",
+					'AND' : "and",
+					'FROM' : "from",
+					'TO' : "to",
+					'INT' : "interpreted"
+				},
+				'index' : {
 				'close' : "Close",
 				'history' : "History",
 				'log' : "Log",
-				'quickSelect' : "Choose the person to display"
+				'quickSelect' : "Choose the person to display",
+				'open' : "Open a file",
+				'title' : "Family tree",
+				'download' : "Download GEDCOM Viewer",
+				'language' : "Language",
+				'drop' : "Drop your GEDCOM file",
+				'invalidFile' : "This file is not a readable GEDCOM"
 			},
 			'personne' : {
 				'privacy' : "Private data",
@@ -450,14 +496,37 @@ var GedcomLang = {
 			'common' : {
 				'yes' : "Ja",
 				'no' : "Nein",
-				'when' : "am",
 				'where' : "in"
 			},
-			'index' : {
+			'dates' : {
+					'months' : ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+					'first' : "1.",
+					'suffix' : ".",
+					'on' : "am",
+					'in' : "im",
+					'BC' : "v. Chr.",
+					'ABT' : "um",
+					'CAL' : "berechnet",
+					'EST' : "geschätzt",
+					'BEF' : "vor",
+					'AFT' : "nach",
+					'BET' : "zwischen",
+					'AND' : "und",
+					'FROM' : "von",
+					'TO' : "bis",
+					'INT' : "gedeutet"
+				},
+				'index' : {
 				'close' : "Schließen",
 				'history' : "Historie",
 				'log' : "Log",
-				'quickSelect' : "Wähle die Person um die die Ansicht zentriert werden soll"
+				'quickSelect' : "Wähle die Person um die die Ansicht zentriert werden soll",
+				'open' : "Datei öffnen",
+				'title' : "Stammbaum",
+				'download' : "GEDCOM Viewer herunterladen",
+				'language' : "Sprache",
+				'drop' : "GEDCOM-Datei hier ablegen",
+				'invalidFile' : "Diese Datei ist kein lesbares GEDCOM"
 			},
 			'personne' : {
 				'privacy' : "Vertrauliche Daten",
@@ -635,19 +704,19 @@ var GedcomLang = {
 					'title' : "Bat-Mizwa"
 				},
 				'bapl' : {
-					'title' : "Baptism<br/>(Mormon church)"
+					'title' : "Taufe<br/>(Mormonenkirche)"
 				},
 				'conl' : {
-					'title' : "Confirmation<br/>(Mormon church)"
+					'title' : "Konfirmation<br/>(Mormonenkirche)"
 				},
 				'endl' : {
-					'title' : "Dotation<br/>(Mormon church)"
+					'title' : "Endowment<br/>(Mormonenkirche)"
 				},
 				'slgc' : {
-					'title' : "Sealing of a child to his parents<br/>(Mormon church)"
+					'title' : "Siegelung eines Kindes an die Eltern<br/>(Mormonenkirche)"
 				},
 				'slgs' : {
-					'title' : "Sealing of a husband and wife<br/>(Mormon church)"
+					'title' : "Siegelung von Ehemann und Ehefrau<br/>(Mormonenkirche)"
 				},
 				'cast' : {
 					'title' : "Kaste"
@@ -668,6 +737,24 @@ var GedcomLang = {
 		}
 	},
 
+	// choix du visiteur, sinon réglage du site, sinon navigateur, sinon français
+	detectLanguage : function() {
+		var saved = null;
+		try {
+			saved = localStorage.getItem("language");
+		} catch (e) {
+			// stockage interdit : pas de choix mémorisé
+		}
+		var candidates = [saved, GedcomConst.LANGUAGE].concat(navigator.languages || [navigator.language]);
+		for (var i = 0; i < candidates.length; i++) {
+			var code = String(candidates[i] || "").slice(0, 2).toLowerCase();
+			if (this.defs.hasOwnProperty(code)) {
+				return code;
+			}
+		}
+		return "fr";
+	},
+
 	setLanguage : function(language) {
 		this.language = language;
 		this.$ = this.defs[language];
@@ -675,4 +762,4 @@ var GedcomLang = {
 
 };
 
-GedcomLang.setLanguage(GedcomConst.LANGUAGE);
+GedcomLang.setLanguage(GedcomLang.detectLanguage());
