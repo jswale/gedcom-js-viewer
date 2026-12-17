@@ -26,7 +26,7 @@ var GedcomIHM = {
 				}].concat(options);
 
 		options.each(function(option) {
-					select.appendChild(new Element("option").update(option.text).writeAttribute("value", option.value));
+					select.appendChild(new Element("option").update(GedcomToolbox.escape(option.text)).writeAttribute("value", option.value));
 				}, this);
 
 	}

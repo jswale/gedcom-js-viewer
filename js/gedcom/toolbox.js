@@ -8,6 +8,18 @@ var GedcomToolbox = {
 		return (prefix || "") + ++this.idSeed;
 	},
 
+	// Toute valeur issue du fichier GEDCOM passe ici avant insertion HTML.
+	// Les <br/> ajoutés par le parser (CONT) sont conservés.
+	escape : function(s) {
+		if (null == s) {
+			return "";
+		}
+		var entities = { "&" : "&amp;", "<" : "&lt;", ">" : "&gt;", '"' : "&quot;", "'" : "&#39;" };
+		return String(s).replace(/[&<>"']/g, function(c) {
+					return entities[c];
+				}).replace(/&lt;br\/&gt;/g, "<br/>");
+	},
+
 	getSexeImage : function(s) {
 		switch (s) {
 			case "M" :
@@ -43,8 +55,8 @@ var GedcomToolbox = {
 			$("mapLink" + id).update(GedcomLang.$.plugins.helper.dateAndPlace.displayMap);
 		} else {
 			if (o.src == "") {
-				var q = $(id).innerHTML.replace(new RegExp("<br\/?>", "g"), " ");
-				o.src = "http://maps.google.fr/maps?&q=" + q + "&output=embed";
+				var q = $(id).innerHTML.replace(new RegExp("<br\/?>", "g"), " ").unescapeHTML();
+				o.src = "https://maps.google.fr/maps?q=" + encodeURIComponent(q) + "&output=embed";
 			}
 			o.show();
 			$("mapLink" + id).update(GedcomLang.$.plugins.helper.dateAndPlace.hideMap);
@@ -52,10 +64,14 @@ var GedcomToolbox = {
 	},
 
 	show : function(id) {
+		var first = function(type) {
+			var pair = parser.DATAS.find(function(d) {
+						return d.value.type == type;
+					});
+			return pair && pair[0];
+		};
 		var query = id || GedcomToolbox.getQueryParameter(GedcomConst.QUERY_PARAM)
-				|| parser.DATAS.find(function(d) {
-							return d.value.type == GedcomConst.indicator.famille;
-						})[0];
+				|| first(GedcomConst.indicator.famille) || first(GedcomConst.indicator.personne);
 
 		var p = parser.getData(query);
 		if (!p) {

@@ -179,7 +179,7 @@ var GedcomLang = {
 				'conf' : {
 					'title' : "Confirmation"
 				},
-				'bless' : {
+				'bles' : {
 					'title' : "Bénédiction religieuse"
 				},
 				'ordi' : {
@@ -399,7 +399,7 @@ var GedcomLang = {
 				'conf' : {
 					'title' : "Confirmation"
 				},
-				'bless' : {
+				'bles' : {
 					'title' : "Religious blessing"
 				},
 				'ordi' : {
@@ -619,7 +619,7 @@ var GedcomLang = {
 				'conf' : {
 					'title' : "Konfirmation"
 				},
-				'bless' : {
+				'bles' : {
 					'title' : "Segen"
 				},
 				'ordi' : {

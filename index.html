@@ -47,7 +47,15 @@
 			GedcomPlugins.checkRequired();
 			GedcomPlugins.sort();
 
-			parser.load(GedcomConst.path.GED_PATH);
+			// Retour / avant du navigateur
+				window.onhashchange = function() {
+					var id = location.hash.slice(1);
+					if (id && viewer.root && id != viewer.root.id) {
+						GedcomToolbox.show(id);
+					}
+				};
+
+				parser.load(GedcomConst.path.GED_PATH);
 		</script>
 		<noscript>Javascript required</noscript>
 </body>

@@ -13,13 +13,20 @@ GedcomParser.prototype = {
 	load : function(file) {
 		log.info();
 		log.info("Parser::Loading " + file);
-		new Ajax.Request(file, {
-					method: 'GET',
-					onSuccess : function(response) {
-						log.debug("loading ok");
-						this.parse(response.responseText);
-					}.bind(this)
-				});
+		// XHR natif : Ajax.Request ne donne pas les octets bruts
+		var xhr = new XMLHttpRequest();
+		xhr.open("GET", file);
+		xhr.responseType = "arraybuffer";
+		xhr.onload = function() {
+			// status 0 : fichier ouvert en file://
+			if (xhr.status != 200 && xhr.status != 0) {
+				log.error("Parser::load " + file + " -> " + xhr.status);
+				return;
+			}
+			log.debug("loading ok");
+			this.parse(GedcomParser.decode(new Uint8Array(xhr.response)));
+		}.bind(this);
+		xhr.send();
 	},
 
 	node : function(type, value, level) {
@@ -77,6 +84,13 @@ GedcomParser.prototype = {
 						// Nouveau noeud
 						var node = this.node(current.ident, current.value, current.level);
 
+						// Note dont le texte commence sur la ligne "0 @N1@ NOTE ..."
+						var inline = current.level == 0 && /^NOTE (.*)/.exec(current.value || "");
+						if (inline) {
+							node.value = GedcomConst.indicator.note;
+							node.text = inline[1];
+						}
+
 						// Ajout du nouveau noeud au parent
 						parent.childs.push(node);
 					}
@@ -88,12 +102,24 @@ GedcomParser.prototype = {
 					_level = current.level;
 				}, this);
 
+		// Les espaces de fin ne sont retirés qu'après concaténation des CONC
+		var trim = function(n) {
+			if (n.value) {
+				n.value = n.value.trim();
+			}
+			if (n.text) {
+				n.text = n.text.trim();
+			}
+			n.childs.each(trim);
+		};
+		trim(data);
+
 		// analyze
 		this.analyze(data);
 	},
 
 	extract : function(line, i) {
-		var result = line.trim().match(/(\d) ([^ ]*) ?(.*)?/);
+		var result = line.replace(/^\s+/, "").match(/(\d) ([^ ]*) ?(.*)?/);
 		// Ligne non conforme
 		if (null == result) {
 			return null;
@@ -103,7 +129,7 @@ GedcomParser.prototype = {
 		result = result.compact();
 		return {
 			level : result[0],
-			ident : result[1],
+			ident : result[1].trim(),
 			value : result[2]
 		};
 	},
@@ -131,8 +157,8 @@ GedcomParser.prototype = {
 						} else if (GedcomConst.indicator.note == child.value) {
 							data = new Note(child);
 						} else {
-							log.warn("Parser::analyze -> unknow -> " + child.type
-									+ (child.value ? ' (' + child.value + ')' : ''));
+							log.warn("Parser::analyze -> unknow -> " + GedcomToolbox.escape(child.type
+									+ (child.value ? ' (' + child.value + ')' : '')));
 						}
 
 						if (data) {
@@ -176,9 +202,54 @@ GedcomParser.prototype = {
 
 		GedcomIHM.fillQuickValues(options);
 
-		GedcomToolbox.show();
+		var hash = location.hash.slice(1);
+		GedcomToolbox.show(this.getData(hash) ? hash : null);
 
 	}
+};
+
+// Caractères ANSEL non combinants
+GedcomParser.ANSEL_CHARS = {
+	0xA1 : "Ł", 0xA2 : "Ø", 0xA3 : "Đ", 0xA4 : "Þ", 0xA5 : "Æ", 0xA6 : "Œ", 0xA8 : "·",
+	0xB1 : "ł", 0xB2 : "ø", 0xB3 : "đ", 0xB4 : "þ", 0xB5 : "æ", 0xB6 : "œ", 0xB9 : "£", 0xBA : "ð",
+	0xC3 : "©", 0xC5 : "¿", 0xC6 : "¡", 0xCF : "ß"
+};
+
+// Diacritiques ANSEL : placés AVANT la lettre, contrairement à Unicode
+GedcomParser.ANSEL_MARKS = {
+	0xE0 : "\u0309", 0xE1 : "\u0300", 0xE2 : "\u0301", 0xE3 : "\u0302", 0xE4 : "\u0303", 0xE5 : "\u0304",
+	0xE6 : "\u0306", 0xE7 : "\u0307", 0xE8 : "\u0308", 0xE9 : "\u030C", 0xEA : "\u030A", 0xF0 : "\u0327",
+	0xF1 : "\u0328", 0xF2 : "\u0323"
+};
+
+GedcomParser.decode = function(bytes) {
+	if (bytes[0] == 0xFF && bytes[1] == 0xFE) {
+		return new TextDecoder("utf-16le").decode(bytes);
+	}
+	if (bytes[0] == 0xFE && bytes[1] == 0xFF) {
+		return new TextDecoder("utf-16be").decode(bytes);
+	}
+	try {
+		// ASCII et UTF-8, même si l'en-tête annonce autre chose
+		return new TextDecoder("utf-8", { fatal : true }).decode(bytes);
+	} catch (e) {
+		var latin = new TextDecoder("windows-1252").decode(bytes);
+		if (!/[\r\n]\s*1 CHAR ANSEL/.test(latin)) {
+			return latin;
+		}
+	}
+	// shortcut: table ANSEL limitée aux caractères courants, à compléter au besoin
+	var out = "", marks = "";
+	for (var i = 0; i < bytes.length; i++) {
+		var b = bytes[i];
+		if (GedcomParser.ANSEL_MARKS[b]) {
+			marks += GedcomParser.ANSEL_MARKS[b];
+		} else {
+			out += (b < 0x80 ? String.fromCharCode(b) : GedcomParser.ANSEL_CHARS[b] || "\uFFFD") + marks;
+			marks = "";
+		}
+	}
+	return out.normalize("NFC");
 };
 
 GedcomParser.getChild = function(n, type, value) {

@@ -82,34 +82,31 @@ var GedcomPlugins = {
 
 	displayNotes : function(notes) {
 		return GedcomPlugins.displayData(notes, function(n) {
-					if (n.match(new RegExp("@N[0-9]+@"))) {
-						return parser.getData(n).text.replace(new RegExp("\n", "g"), "<br/>");
-					} else {
-						return n;
-					}
+					var o = /^@[^@]+@$/.test(n) && parser.getData(n);
+					return GedcomToolbox.escape(o ? o.text : n).replace(new RegExp("\n", "g"), "<br/>");
 				});
 	},
 
 	displaySources : function(notes) {
 		return GedcomPlugins.displayData(notes, function(n) {
 
-					if (n.match(new RegExp("@.+@"))) {
-						var o = parser.getData(n);
+					var o = /^@[^@]+@$/.test(n) && parser.getData(n);
+					if (o) {
 						var s = [];
 						if (o.title) {
-							s.push("<b>" + GedcomLang.$.plugins.helper.source.title + " :</b> " + o.title);
+							s.push("<b>" + GedcomLang.$.plugins.helper.source.title + " :</b> " + GedcomToolbox.escape(o.title));
 						}
 						if (o.abbr) {
-							s.push("<b>" + GedcomLang.$.plugins.helper.source.titleAbbr + " :</b> " + o.abbr);
+							s.push("<b>" + GedcomLang.$.plugins.helper.source.titleAbbr + " :</b> " + GedcomToolbox.escape(o.abbr));
 						}
 						if (o.auth) {
-							s.push("<b>" + GedcomLang.$.plugins.helper.source.author + " :</b> " + o.auth);
+							s.push("<b>" + GedcomLang.$.plugins.helper.source.author + " :</b> " + GedcomToolbox.escape(o.auth));
 						}
 						if (o.publ) {
-							s.push("<b>" + GedcomLang.$.plugins.helper.source.dateAndPlace + " :</b> " + o.publ);
+							s.push("<b>" + GedcomLang.$.plugins.helper.source.dateAndPlace + " :</b> " + GedcomToolbox.escape(o.publ));
 						}
 						if (o.text) {
-							s.push("<b>" + GedcomLang.$.plugins.helper.source.text + " :</b> " + o.text);
+							s.push("<b>" + GedcomLang.$.plugins.helper.source.text + " :</b> " + GedcomToolbox.escape(o.text));
 						}
 						if (o.notes && o.notes.length > 0) {
 							s.push("<b>" + GedcomLang.$.plugins.helper.source.notes + " :</b> <span class='childs'>"
@@ -117,7 +114,7 @@ var GedcomPlugins = {
 						}
 						return s.join("<br/>");
 					} else {
-						return n;
+						return GedcomToolbox.escape(n);
 					}
 
 				});
@@ -141,28 +138,26 @@ var GedcomPlugins = {
 						break;
 
 					default :
-						shtml.push(n.value);
+						shtml.push(GedcomToolbox.escape(n.value));
 				}
 				shtml.push("<br/>");
 			}
 			if (n.date) {
-				shtml.push(GedcomLang.$.common.when + " " + n.date);
+				shtml.push(GedcomLang.$.common.when + " " + GedcomToolbox.escape(n.date));
 			}
 			if (n.age) {
-				shtml.push("(" + GedcomLang.$.plugins.helper.dateAndPlace.age + " " + n.age + ")");
+				shtml.push("(" + GedcomLang.$.plugins.helper.dateAndPlace.age + " " + GedcomToolbox.escape(n.age) + ")");
 			}
 			if (n.place) {
 				shtml.push(GedcomLang.$.common.where + " " + GedcomPlugins.displayLocation(n.place, true));
 			}
 			if (n.address) {
 				shtml.push("<div style='margin-top:5px;'><b>" + GedcomLang.$.plugins.helper.dateAndPlace.address
-						+ " :</b><br/>" + GedcomPlugins.displayLocation(n.address, false))
-						+ "</div>";
+						+ " :</b><br/>" + GedcomPlugins.displayLocation(n.address, false) + "</div>");
 			}
 			if (n.source) {
 				shtml.push("<div style='margin-top:5px;'><b>" + GedcomLang.$.plugins.helper.dateAndPlace.source
-						+ " :</b>" + parser.getData(n.source).text)
-						+ "</div>";
+						+ " :</b> " + GedcomPlugins.displaySources([n.source]) + "</div>");
 			}
 			if (n.notes && n.notes.length > 0) {
 				shtml.push("<div style='margin-top:5px;'><b>" + GedcomLang.$.plugins.helper.dateAndPlace.notes
@@ -177,7 +172,7 @@ var GedcomPlugins = {
 	displayLocation : function(s, linkInline) {
 		var id = GedcomToolbox.id("address");
 		var html = [];
-		html.push("<span id='" + id + "'>" + s + "</span>");
+		html.push("<span id='" + id + "'>" + GedcomToolbox.escape(s) + "</span>");
 		if (GedcomConst.SHOW_GEOLOC) {
 			html.push(linkInline ? " " : "<br/>");
 			html.push('<a href="javascript:void(0);" onclick="GedcomToolbox.displayAddress(\'' + id
@@ -190,7 +185,7 @@ var GedcomPlugins = {
 
 	displayData : function(n, fn) {
 		fn = fn ? fn : function(o) {
-			return o;
+			return GedcomToolbox.escape(o);
 		};
 		if (Object.isArray(n)) {
 			if (0 == n.length) {
@@ -243,7 +238,7 @@ Plugin.prototype = {
 			if (Object.isFunction(this.doWriter)) {
 				return this.doWriter.call(this, data, scope);
 			} else {
-				return data.plugin[this.key];
+				return GedcomToolbox.escape(data.plugin[this.key]);
 			}
 		} catch (e) {
 			log.error("Plugin::" + this.key + "::writer", e);
@@ -370,7 +365,7 @@ new Plugin({
 new Plugin({
 			order : 1500,
 			key : "burri",
-			doParser : GedcomPlugins.doParserDateAndPlaceHelper.curry("BURRI"),
+			doParser : GedcomPlugins.doParserDateAndPlaceHelper.curry("BURI"),
 			doWriter : GedcomPlugins.doWriterDateAndPlaceHelper
 		});
 
@@ -452,15 +447,15 @@ new Plugin({
 								s.push(scope.createHtmlLink(f.wife, f));
 							}
 
-							if (f.childs.length > 0) {
+							if (f.marr || f.childs.length > 0) {
 								s.push("<div class='childs'>");
 								{
 									if (f.marr) {
 										s.push("<b>" + GedcomLang.$.plugins.familles.marriage + " :</b> "
 												+ GedcomPlugins.displayDateAndPlace(f.marr) + "<br/>");
 									}
-									s.push("<b>" + f.childs.length + " " + GedcomLang.$.plugins.familles.children + " :</b>");
-									{
+									if (f.childs.length > 0) {
+										s.push("<b>" + f.childs.length + " " + GedcomLang.$.plugins.familles.children + " :</b>");
 										s.push("<div class='childs'>");
 										s.push(GedcomPlugins.displayData(f.childs, function(c) {
 													return scope.createHtmlLink(c);
@@ -513,7 +508,7 @@ new Plugin({
 				var d = data.plugin[this.key];
 				return d && d.length > 0 ? GedcomPlugins.displayData(d, function(event) {
 							var s = [];
-							s.push(event.type);
+							s.push(GedcomToolbox.escape(event.type));
 							s.push(GedcomPlugins.displayDateAndPlace(event));
 							return s.compact().join(" ");
 						}.bind(scope)) : null;
@@ -589,7 +584,7 @@ new Plugin({
 				var d = data.plugin[this.key];
 				return d && d.length > 0 ? GedcomPlugins.displayData(d, function(event) {
 							var s = [];
-							s.push(event.type);
+							s.push(GedcomToolbox.escape(event.type));
 							s.push(GedcomPlugins.displayDateAndPlace(event));
 							return s.compact().join(" ");
 						}.bind(scope)) : null;
@@ -662,7 +657,7 @@ new Plugin({
 new Plugin({
 			order : 7200,
 			key : "bapt",
-			doParser : GedcomPlugins.doParserDateAndPlaceGroupHelper.curry("BAPT"),
+			doParser : GedcomPlugins.doParserDateAndPlaceGroupHelper.curry("BAPM"),
 			doWriter : GedcomPlugins.doWriterDateAndPlaceGroupHelper
 		});
 
@@ -803,19 +798,26 @@ new Plugin({
 			doWriter : function(data, scope) {
 				var d = data.plugin[this.key];
 				return d && d.length > 0 ? GedcomPlugins.displayData(d, function(n) {
-							switch (n.form.toLowerCase()) {
+							var title = GedcomToolbox.escape(n.title || n.file);
+							var file = GedcomToolbox.escape(n.file);
+							switch ((n.form || "").toLowerCase()) {
 								case "url" :
-									return "<a href='" + n.file + "' target='_blank'>" + n.title + "</a>";
+									// les navigateurs ignorent espaces et contrôles dans le schéma
+									var url = String(n.file).replace(/[\u0000-\u0020]/g, "");
+									var safe = !/^[a-z][a-z0-9+.-]*:/i.test(url) || /^(https?|ftp|mailto):/i.test(url);
+									return safe ? "<a href='" + file + "' target='_blank'>" + title + "</a>" : title;
 									break;
 
 								case "bmp" :
 								case "gif" :
 								case "jpeg" :
-									return "<img src='" + GedcomConst.path.RESSOURCE_PATH + n.file + "'/>";
+								case "jpg" :
+								case "png" :
+									return "<img src='" + GedcomConst.path.RESSOURCE_PATH + file + "'/>";
 									break;
 
 								default :
-									return "<a href='" + GedcomConst.path.RESSOURCE_PATH + n.file + "' target='_blank'>" + n.title
+									return "<a href='" + GedcomConst.path.RESSOURCE_PATH + file + "' target='_blank'>" + title
 											+ "</a>";
 									break;
 

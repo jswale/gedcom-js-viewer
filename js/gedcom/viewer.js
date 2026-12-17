@@ -84,6 +84,8 @@ GedcomViewer.prototype = {
 				newRoot = root.getValue("familles")[0];
 			} else if (root.getValue("familleParent")) {
 				newRoot = root.getValue("familleParent");
+			} else {
+				newRoot = { id : root.id, husb : root, childs : [] };
 			}
 			this.history.appendChild(new Element("div").update(this.createHtmlLink(root)));
 			this.history.show();
@@ -136,7 +138,7 @@ GedcomViewer.prototype = {
 			// Création de la boite pour le père
 			parents.push(this.addBox(this.root.husb, "P"));
 
-			if (null != this.root.husb.getValue("familleParent")) {
+			if (this.hasParents(this.root.husb)) {
 				var gp = this.root.husb.getValue("familleParent").husb;
 				if (gp) {
 					familleParent.push(this.addBox(gp, "GP"));
@@ -154,7 +156,7 @@ GedcomViewer.prototype = {
 		if (this.root.wife) {
 			parents.push(this.addBox(this.root.wife, "P"));
 
-			if (null != this.root.wife.getValue("familleParent")) {
+			if (this.hasParents(this.root.wife)) {
 				var gp = this.root.wife.getValue("familleParent").husb;
 				if (gp) {
 					familleParent.push(this.addBox(gp, "GP"));
@@ -382,7 +384,7 @@ GedcomViewer.prototype = {
 				var yOffsetParent = 0;
 				[this.root.husb, this.root.wife].each(function(p) {
 							if (p) {
-								if (null != p.getValue("familleParent")) {
+								if (this.hasParents(p)) {
 
 									// Positionnement du GP
 									var gp;
@@ -423,10 +425,19 @@ GedcomViewer.prototype = {
 				yOffset += yOffsetFamilleParent;
 			}
 
+			// Cas d'un parent seul, sans parents
+			{
+				var parents = [this.root.husb, this.root.wife].filter(function(p) { return p; });
+				if (parents.length == 1 && !this.hasParents(parents[0])) {
+					this.placeBox(parents[0], this.margin, yOffset);
+					yOffsetParent = this.getBlocDimensions(parents[0]).height;
+				}
+			}
+
 			// Cas des parents sans parents
 			{
-				if ((this.root.wife && null == this.root.wife.getValue("familleParent"))
-						&& (this.root.husb && null == this.root.husb.getValue("familleParent"))) {
+				if ((this.root.wife && !this.hasParents(this.root.wife))
+						&& (this.root.husb && !this.hasParents(this.root.husb))) {
 
 					var xOffsetParent = this.margin;
 
@@ -441,8 +452,8 @@ GedcomViewer.prototype = {
 
 			// Cas du mari sans parents
 			{
-				if ((this.root.husb && null == this.root.husb.getValue("familleParent"))
-						&& (this.root.wife && null != this.root.wife.getValue("familleParent"))) {
+				if ((this.root.husb && !this.hasParents(this.root.husb))
+						&& (this.root.wife && this.hasParents(this.root.wife))) {
 					var offset = this.getBlocPosition(this.root.wife).x - this.boxSpacerWidth
 							- this.getBlocDimensions(this.root.husb).width;
 
@@ -452,8 +463,8 @@ GedcomViewer.prototype = {
 
 			// Cas de la femme sans parents
 			{
-				if ((this.root.husb && null != this.root.husb.getValue("familleParent"))
-						&& (this.root.wife && null == this.root.wife.getValue("familleParent"))) {
+				if ((this.root.husb && this.hasParents(this.root.husb))
+						&& (this.root.wife && !this.hasParents(this.root.wife))) {
 
 					var offset = this.getBlocPosition(this.root.husb).x + this.getBlocDimensions(this.root.husb).width
 							+ this.boxSpacerWidth;
@@ -484,15 +495,15 @@ GedcomViewer.prototype = {
 				}
 
 				// Alignement avec les parents
-				var px;
+				var px = 0;
 				if (this.root.husb && this.root.wife) {
 					px = (this.getBlocPosition(this.root.husb).x + this.getBlocPosition(this.root.wife).x + this
 							.getBlocDimensions(this.root.husb).width)
 							/ 2;
 				} else if (this.root.husb) {
-					px = (this.getBlocPosition(this.root.husb).x + this.getBlocDimensions(this.root.husb).width) / 2;
-				} else if (this.root.husb) {
-					px = (this.getBlocPosition(this.root.wife).x + this.getBlocDimensions(this.root.wife).width) / 2;
+					px = this.getBlocPosition(this.root.husb).x + this.getBlocDimensions(this.root.husb).width / 2;
+				} else if (this.root.wife) {
+					px = this.getBlocPosition(this.root.wife).x + this.getBlocDimensions(this.root.wife).width / 2;
 				}
 
 				var xTranslate = Math.max(0, (px - (this.margin + xOffsetChilds) / 2));
@@ -561,6 +572,12 @@ GedcomViewer.prototype = {
 		}
 	},
 
+	/** La famille d'origine a-t-elle au moins un parent connu ? */
+	hasParents : function(p) {
+		var f = p.getValue("familleParent");
+		return !!(f && (f.husb || f.wife));
+	},
+
 	/**
 	 * Positionne le bloc d'une personne
 	 *
@@ -607,6 +624,9 @@ GedcomViewer.prototype = {
 
 		if (Object.isArray(d)) {
 			d = d.compact();
+			if (0 == d.length) {
+				return null;
+			}
 			if (1 == d.length) {
 				d = d[0];
 			}
@@ -840,9 +860,11 @@ GedcomViewer.prototype = {
 		if (null == p) {
 			return null;
 		}
-		return '<a href="javascript:void(GedcomToolbox.show(\'' + (f ? f.id : p.id) + '\'));">'
+		// onclick et non href="javascript:" (qui décoderait les %xx de l'identifiant)
+		var id = String(f ? f.id : p.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+		return '<a href="#" onclick="GedcomToolbox.show(\'' + GedcomToolbox.escape(id) + '\'); return false;">'
 				+ "<img src='resources/" + GedcomToolbox.getSexeImage(p.getValue("sexe")) + "'/>" + " "
-				+ p.getDisplayName(GedcomLang.$.viewer.multipleNameSeparator) + '</a>';
+				+ GedcomToolbox.escape(p.getDisplayName(GedcomLang.$.viewer.multipleNameSeparator)) + '</a>';
 	}
 
 };
