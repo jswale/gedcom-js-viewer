@@ -188,7 +188,8 @@ GedcomParser.prototype = {
 										if (pair.value.type == GedcomConst.indicator.personne && pair.value.isPublic()) {
 											options.push({
 														text : pair.value.getDisplayName(GedcomLang.$.viewer.multipleNameSeparator),
-														value : pair.value.id
+														value : pair.value.id,
+											sortKey : pair.value.getValue("sortKey") || "" 
 													});
 										}
 									} catch (e) {
@@ -200,26 +201,35 @@ GedcomParser.prototype = {
 					}
 				}, this);
 
+		options.sort(function(a, b) {
+					return a.sortKey.localeCompare(b.sortKey);
+				});
 		GedcomIHM.fillQuickValues(options);
 
 		var hash = location.hash.slice(1);
-		GedcomToolbox.show(this.getData(hash) ? hash : null);
+		GedcomToolbox.restore(this.getData(hash) ? hash : null);
 
 	}
 };
 
-// Caractères ANSEL non combinants
+// Caractères ANSEL non combinants (dont extensions GEDCOM)
 GedcomParser.ANSEL_CHARS = {
-	0xA1 : "Ł", 0xA2 : "Ø", 0xA3 : "Đ", 0xA4 : "Þ", 0xA5 : "Æ", 0xA6 : "Œ", 0xA8 : "·",
-	0xB1 : "ł", 0xB2 : "ø", 0xB3 : "đ", 0xB4 : "þ", 0xB5 : "æ", 0xB6 : "œ", 0xB9 : "£", 0xBA : "ð",
-	0xC3 : "©", 0xC5 : "¿", 0xC6 : "¡", 0xCF : "ß"
+	0x8D : "\u200D", 0x8E : "\u200C", 0xA1 : "Ł", 0xA2 : "Ø", 0xA3 : "Đ", 0xA4 : "Þ",
+	0xA5 : "Æ", 0xA6 : "Œ", 0xA7 : "ʹ", 0xA8 : "·", 0xA9 : "♭", 0xAA : "®",
+	0xAB : "±", 0xAC : "Ơ", 0xAD : "Ư", 0xAE : "ʼ", 0xB0 : "ʻ", 0xB1 : "ł",
+	0xB2 : "ø", 0xB3 : "đ", 0xB4 : "þ", 0xB5 : "æ", 0xB6 : "œ", 0xB7 : "ʺ",
+	0xB8 : "ı", 0xB9 : "£", 0xBA : "ð", 0xBC : "ơ", 0xBD : "ư", 0xBE : "□",
+	0xBF : "■", 0xC0 : "°", 0xC1 : "ℓ", 0xC2 : "℗", 0xC3 : "©", 0xC4 : "♯",
+	0xC5 : "¿", 0xC6 : "¡", 0xC7 : "ß", 0xC8 : "€", 0xCF : "ß"
 };
 
 // Diacritiques ANSEL : placés AVANT la lettre, contrairement à Unicode
 GedcomParser.ANSEL_MARKS = {
 	0xE0 : "\u0309", 0xE1 : "\u0300", 0xE2 : "\u0301", 0xE3 : "\u0302", 0xE4 : "\u0303", 0xE5 : "\u0304",
-	0xE6 : "\u0306", 0xE7 : "\u0307", 0xE8 : "\u0308", 0xE9 : "\u030C", 0xEA : "\u030A", 0xF0 : "\u0327",
-	0xF1 : "\u0328", 0xF2 : "\u0323"
+	0xE6 : "\u0306", 0xE7 : "\u0307", 0xE8 : "\u0308", 0xE9 : "\u030C", 0xEA : "\u030A", 0xEB : "\uFE20",
+	0xEC : "\uFE21", 0xED : "\u0315", 0xEE : "\u030B", 0xEF : "\u0310", 0xF0 : "\u0327", 0xF1 : "\u0328",
+	0xF2 : "\u0323", 0xF3 : "\u0324", 0xF4 : "\u0325", 0xF5 : "\u0333", 0xF6 : "\u0332", 0xF7 : "\u0326",
+	0xF8 : "\u031C", 0xF9 : "\u032E", 0xFA : "\uFE22", 0xFB : "\uFE23", 0xFC : "\u0338", 0xFE : "\u0313"
 };
 
 GedcomParser.decode = function(bytes) {
@@ -238,7 +248,6 @@ GedcomParser.decode = function(bytes) {
 			return latin;
 		}
 	}
-	// shortcut: table ANSEL limitée aux caractères courants, à compléter au besoin
 	var out = "", marks = "";
 	for (var i = 0; i < bytes.length; i++) {
 		var b = bytes[i];

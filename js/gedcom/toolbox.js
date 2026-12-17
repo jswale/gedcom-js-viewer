@@ -63,6 +63,16 @@ var GedcomToolbox = {
 		}
 	},
 
+	// Retour, avant, rechargement : réaffiche l'arbre puis la fiche qui était ouverte
+	restore : function(id) {
+		var state = window.history.state;
+		var detail = state && state.detail && parser.getData(state.detail);
+		GedcomToolbox.show(id);
+		if (detail) {
+			viewer.openDetail(detail);
+		}
+	},
+
 	show : function(id) {
 		var first = function(type) {
 			var pair = parser.DATAS.find(function(d) {
@@ -85,7 +95,7 @@ var GedcomToolbox = {
 				break;
 
 			case GedcomConst.indicator.famille :
-				$(GedcomConst.id.DETAIL_ID).hide();
+				viewer.closeDetail();
 				break;
 		}
 	}
@@ -121,6 +131,9 @@ var log = {
 			return;
 		}
 
+		if (Object.isFunction(t)) {
+			t = t();
+		}
 		var c = "&#160;";
 		if (null != t) {
 

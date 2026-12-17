@@ -6,7 +6,6 @@
 <!-- Libraries -->
 <script type="text/javascript" src="js/lib/prototype.js"></script>
 <script type="text/javascript" src="js/lib/raphael.js"></script>
-<script type="text/javascript" src="js/lib/raphael-plugins.js"></script>
 <!-- Gedcom -->
 <script type="text/javascript" src="js/gedcom/const.js"></script>
 <script type="text/javascript" src="js/gedcom/lang.js"></script>
@@ -27,7 +26,7 @@
 		<div id="canvas"></div>
 		<div id="detail">
 				<div id="content"></div>
-				<div id="closeDetail" class="close" onclick="$(GedcomConst.id.DETAIL_ID).hide();"></div>
+				<div id="closeDetail" class="close" onclick="viewer.closeDetail();"></div>
 		</div>
 		<div id="history">
 				<div class="title"></div>
@@ -51,7 +50,7 @@
 				window.onhashchange = function() {
 					var id = location.hash.slice(1);
 					if (id && viewer.root && id != viewer.root.id) {
-						GedcomToolbox.show(id);
+						GedcomToolbox.restore(id);
 					}
 				};
 

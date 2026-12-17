@@ -63,7 +63,8 @@ Personne.prototype = {
 		if (GedcomConst.SHOW_PRIVATE_RECORD) {
 			return true;
 		}
-		return ("privacy" != this.getValue("privacy"));
+		var resn = (this.getValue("privacy") || "").toLowerCase();
+		return !["privacy", "confidential", "locked"].include(resn);
 	},
 
 	getBoxText : function(defaultTxtAttr, navigation) {
@@ -175,7 +176,7 @@ Famille.prototype = {
 		}
 		this.childs = this.childs.collect(function(child) {
 					return parser.getData(child);
-				}, this);
+				}, this).compact().uniq();
 	}
 
 };

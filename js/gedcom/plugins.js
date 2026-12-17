@@ -295,7 +295,15 @@ new Plugin({
 			order : 1050,
 			key : "name",
 			doParser : function(me, data) {
-				this.plugin[me.key] = GedcomParser.getChilds(data, "NAME", true);
+				var names = GedcomParser.getChilds(data, "NAME").collect(function(n) {
+							return n.value || "";
+						});
+				var first = names[0] || "";
+				var surname = /\/([^\/]*)\//.exec(first);
+				this.plugin.sortKey = (surname ? surname[1] + " " : "") + first.replace(/\/[^\/]*\//, "").strip();
+				this.plugin[me.key] = names.collect(function(n) {
+							return n.replace(/\//g, " ").replace(/\s+/g, " ").strip();
+						});
 			},
 			doWriter : GedcomPlugins.doWriterGroupHelper
 		});
@@ -432,7 +440,7 @@ new Plugin({
 				if (this.plugin[me.key]) {
 					this.plugin[me.key] = this.plugin[me.key].collect(function(famille) {
 								return parser.getData(famille);
-							}, this);
+							}, this).compact();
 				}
 			},
 			doWriter : function(data, scope) {
